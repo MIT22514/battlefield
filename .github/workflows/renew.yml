@@ -2,7 +2,6 @@
 name: renew
 on:
   schedule: [{cron: '23 * * * *'}]
-  push: {branches: [main]}
   workflow_dispatch: {inputs: {minutes: {description: 'how long to ask, in minutes', default: '10'}}}
 permissions: {contents: read, pages: write, id-token: write}
 concurrency: {group: renew, cancel-in-progress: false}
@@ -20,7 +19,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with: {path: state, key: 'accounts-${{ github.run_id }}', restore-keys: accounts-}
       - run: test -f state/data.json && cp state/data.json site/data.json || true
-      - run: python -u job/renew.py state ${{ inputs.minutes || (github.event_name == 'push' && '1') || '10' }}
+      - run: python -u job/renew.py state ${{ inputs.minutes || '10' }}
       - run: cp site/data.json state/data.json
       - uses: actions/cache/save@v4
         if: always()
