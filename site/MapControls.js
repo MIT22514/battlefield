@@ -1,6 +1,6 @@
 import { MOUSE, TOUCH, Plane, Raycaster, Vector2, Vector3 } from 'three';
 
-import { OrbitControls } from './OrbitControls.js?v=ec35adb4';
+import { OrbitControls } from './OrbitControls.js?v=b908c92a';
 
 const _plane = new Plane();
 const _raycaster = new Raycaster();

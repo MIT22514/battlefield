@@ -1,6 +1,6 @@
 // The five arms and what stands around them. Everybody looks towards +z, the right hand is at -x.
 import * as T from 'three';
-import {Kit,loft,lathe,grid,rod,ball,ring,spike,block,cut,front,elbow} from './forge.js?v=ec35adb4';
+import {Kit,loft,lathe,grid,rod,ball,ring,spike,block,cut,front,elbow} from './forge.js?v=b908c92a';
 export {Kit};
 const {PI,sin,cos,max,min,abs}=Math;
 const both=f=>{for(const s of[-1,1])f(s)};
