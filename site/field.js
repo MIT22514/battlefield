@@ -1,12 +1,12 @@
 // 多空战场: every account of data.json stands on a field at the price at which it is liquidated. x means nothing, z is the price.
 import * as T from 'three';
-import {MapControls} from './MapControls.js?v=9b37b69e';
-import * as made from './models.js?v=9b37b69e';
-import {HEROES} from './heroes.js?v=9b37b69e';
-import {surface,detail} from './forge.js?v=9b37b69e';
-import {WORDS,LANGS,first as mother} from './words.js?v=9b37b69e';
-import {LIVE,HOME,connect,candles,person} from './live.js?v=9b37b69e';
-import {draw} from './paper.js?v=9b37b69e';
+import {MapControls} from './MapControls.js?v=041ea13b';
+import * as made from './models.js?v=041ea13b';
+import {HEROES} from './heroes.js?v=041ea13b';
+import {surface,detail} from './forge.js?v=041ea13b';
+import {WORDS,LANGS,first as mother} from './words.js?v=041ea13b';
+import {LIVE,HOME,connect,candles,person} from './live.js?v=041ea13b';
+import {draw} from './paper.js?v=041ea13b';
 let live=false;
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},still=matchMedia('(prefers-reduced-motion:reduce)').matches,slim=innerWidth<761;
 let W=WORDS[mother()];const usd=m=>W.money(m),num=v=>v.toLocaleString('en',{maximumFractionDigits:0});
@@ -151,7 +151,7 @@ function say(){const L=STEPS[you.lev],long=you.side=='long',q=m.now,d=you.gap=lo
 // the real account behind a figure: asked from the exchange while the card is open, so nobody has to take our word for it
 const COINS={btc:'BTC',nq:'xyz:XYZ100'},ticker=c=>c=='BTC'?W.short.btc:c==COINS.nq?W.short.nq:c;let met=null,asking=0;
 function leave(){met=null;clearInterval(asking);$('card').hidden=true}
-function meet(a){leave();met=a;const C=W.who,box=$('card'),x=press('×',null,leave),top=el('div',null,'top '+a.side),body=el('div');x.setAttribute('aria-label',C.shut);top.append(el('b',whose(a)),el('span',CLAN[a.side].plain+(a.name?ARMS[a.t].name:'')),x);box.replaceChildren(top,body);box.hidden=false;const says=(r,w)=>{if(met==a)body.replaceChildren(...sheet_(a,r,w))};
+function meet(a){leave();met=a;const C=W.who,box=$('card'),x=press('×',null,leave),top=el('div',null,'top '+a.side),body=el('div');x.setAttribute('aria-label',C.shut);top.append(el('b',whose(a)),el('span',CLAN[a.side].plain+(a.name?ARMS[a.t].name:'')),x);box.replaceChildren(top,body);box.hidden=false;box.style.top=!tight&&innerWidth>=1200?(covered?Math.round(covered[3])+14:16)+'px':'';const says=(r,w)=>{if(met==a)body.replaceChildren(...sheet_(a,r,w))};
   if(a.user){const row=el('div',null,'push'),c=press(C.copy,null,()=>navigator.clipboard?.writeText(a.user).then(()=>c.textContent=C.copied).catch(()=>{})),k=el('a',C.check);k.href='https://www.coinglass.com/hyperliquid/'+a.user;k.target='_blank';k.rel='noopener noreferrer';row.append(k,c);box.append(el('code',a.user),row)}
   if(!LIVE||!a.user)return says(null,'');says(null,C.wait);const ask=()=>document.hidden||person(a.user,COINS[m.of||now]).then(r=>{if(met!=a)return;const p=r.list[0]?.coin==COINS[m.of||now]&&r.list[0].s==a.s?r.list[0]:null;if(p&&!a.at)Object.assign(a,{q:p.q/1e6,e:p.e,l:p.l,v:p.v});says({...r,mine:p},C.fresh);if(marked&&p)marked.e.textContent=`${whose(a)} ${W.earned(p.won/1e6)}`},()=>says(null,C.fail));ask();asking=setInterval(ask,6e3)}
 function sheet_(a,r,word){const C=W.who,out=[],line=(t,c)=>out.push(el('p',t,c));if(a.at)line(W.obit(CLAN[a.side].plain,a.v,num(a.e),W.when(a.at),num(a.p),usd(a.n),W.earned(-a.lost)));else if(!r||r.mine)line(C.terms(a.v,num(a.e),a.l>0?W.tip.at(a.s>0,num(a.l)):W.tip.never));else line(C.closed,'low');
@@ -284,7 +284,7 @@ function facts(past){const C=W.card,L=past?.L??STEPS[you.lev],side=past?.side??y
 async function report(past){past=past?.L?past:null;if(show&&show<3){show=3;shove(0);front=aim;moving=false;lo=m.lo||0;hi=m.hi||0;stand();hero.position.z=zed(front)+you.s*GAP;fight(0)}const box=$('paper0'),o=facts(past),text=JSON.stringify(o)+W.card.dead;$('paper').classList.remove('hot');
   if(!$('fnum')){const l=el('link');l.id='fnum';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Anton&display=swap';const there=new Promise(r=>{l.onload=l.onerror=r});document.head.append(l);await Promise.race([there,new Promise(r=>setTimeout(r,2500))])}
   await Promise.race([Promise.all([document.fonts.load('40px Anton','0123456789'),document.fonts.load(`40px ${o.brush}`,text),...[900,700,500].map(w=>document.fonts.load(`${w} 40px "${o.sans}"`,text))]),new Promise(r=>setTimeout(r,3500))]).catch(()=>{});
-  if(o.site&&!past)try{const {encode}=await import('./qr.js?v=9b37b69e');o.qr=encode(m.of||push||film?HOME:link(),{ecc:'L',border:0}).data}catch{}
+  if(o.site&&!past)try{const {encode}=await import('./qr.js?v=041ea13b');o.qr=encode(m.of||push||film?HOME:link(),{ecc:'L',border:0}).data}catch{}
   const paper=draw(o),blob=await new Promise(r=>paper.toBlob(r,'image/png')),img=$('shot'),file=new File([blob],`${W.title}-${o.name}.png`,{type:'image/png'});if(img.src)URL.revokeObjectURL(img.src);img.src=URL.createObjectURL(blob);img.alt=[o.line,o.name,o.coin,o.bet,o.verdict,o.big,o.sub].join(' ');$('hold').textContent=W.card.hold;
   const does=[];if(LIVE){const a=el('a',W.card.save);a.href=img.src;a.download=file.name;does.push(a);if(navigator.canShare?.({files:[file]}))does.push(press(W.card.share,null,()=>navigator.share({files:[file]}).catch(()=>{})))}does.push(press(W.card.close,null,()=>box.close()));$('does').replaceChildren(...does);if(!box.open)box.showModal();return paper}
 
