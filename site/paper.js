@@ -1,5 +1,5 @@
 // The battle report: one upright picture, 1080 by 1440. Three moods: win (sunset), fall (blood moon), stand (cold dawn). Everything is drawn here, no picture is loaded.
-import {ride,fallen} from './figure.js?v=b908c92a';
+import {ride,fallen} from './figure.js?v=9b37b69e';
 export const W0=1080,H0=1440;
 const MOOD={
   win:{sky:['#0d0504','#2c0a06','#7a1f0c','#d9641d','#f6a43a'],disc:['#fffbe6','#ffe39a','#ffb948'],glow:'255,170,60',far:['#7d2a10','#4a1509','#220a06'],ink:'#0b0504',lit:'#ff9a3c',flag:'#c22a17',num:['#fffdf0','#ffe48c','#e09a22','#8f4d0c','#ffd766'],edge:'#3a1504',bits:'255,196,92'},

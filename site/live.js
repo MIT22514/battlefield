@@ -12,3 +12,6 @@ export function connect(coins,onPrice,onTrade){let wait=1e3,beat=0;const key=Obj
   open();return()=>beat}
 // highs and lows since t (seconds): minutes for the last three days, hours before that
 export async function candles(coin,t){const now=Date.now(),fine=now-t*1e3<2592e5,interval=fine?'1m':'1h';try{return(await ask({type:'candleSnapshot',req:{coin,interval,startTime:Math.floor(t*1e3),endTime:now}})).map(b=>({t:b.t/1e3,l:+b.l,h:+b.h}))}catch{return[]}}
+// one account as the exchange has it at this moment: what is in it and every position (of the shares' exchange only the contract shown here)
+export async function person(user,coin){const xyz=coin.includes(':'),[a,b]=await Promise.all([ask({type:'clearinghouseState',user}),xyz?ask({type:'clearinghouseState',user,dex:'xyz'}):null]),list=[...a.assetPositions,...(b?.assetPositions||[]).filter(p=>p.position.coin==coin)].map(({position:p})=>({coin:p.coin,s:Math.sign(p.szi),q:Math.abs(p.szi),n:+p.positionValue,won:+p.unrealizedPnl,e:+p.entryPx,l:+p.liquidationPx||0,v:p.leverage.value})).sort((x,y)=>(y.coin==coin)-(x.coin==coin)||y.n-x.n);
+  return{worth:+a.marginSummary.accountValue+(b?+b.marginSummary.accountValue:0),list}}

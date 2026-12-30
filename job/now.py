@@ -43,8 +43,17 @@ def board(coin,x,price,digits,names):
     pick=set(x.nlargest(14,'won').index)|set(x.nsmallest(14,'won').index)|set(x.nlargest(14,'n').index)
     for s in(1,-1):pick|=set(x[(x.s_==s)&(x.n>=1e6)].nsmallest(10,'d').index)
     x=x.loc[sorted(pick)];name=call(coin,x,names)
-    return [[int(r.s_>0),int(r.tier),round(r.n/1e6,3),int(r.v),round(r.e,digits),round(r.l,digits) if r.l>0 else 0,name.get(r.u,-1)] for r in x.sort_values('n',ascending=False).itertuples()]
-def market(coin,per,digits,x,old,names):
+    return [[int(r.s_>0),int(r.tier),round(r.n/1e6,3),int(r.v),round(r.e,digits),round(r.l,digits) if r.l>0 else 0,name.get(r.u,-1),r.u] for r in x.sort_values('n',ascending=False).itertuples()]
+def graves(coin,past,digits,names):
+    """the big ones the exchange closed by force in the last two days, newest first: when, long 1 or short 0, arm, million dollars, million lost, leverage, entry, price, number of the name, account"""
+    out=[]
+    for r in sorted((r for r in past if r['m']==coin),key=lambda r:-r['t'])[:40]:
+        same=next((o for o in out if o[9]==(r.get('u'),r['up']) and o[0]-r['t']<21600 and r.get('u')),None)           # one account cut down in several blows
+        if same:same[3]=round(same[3]+r['n']/1e6,3);same[4]=round(same[4]+r['loss']/1e6,3);continue
+        n=names.get(f"{coin} {'long' if r['up'] else 'short'}",{}).get(r.get('u'),[-1])[0];out.append([r['t'],r['up'],0,round(r['n']/1e6,3),round(r['loss']/1e6,3),int(r['v']),round(r['e'],digits),round(r['px'],digits),n,(r.get('u'),r['up'])])
+    for o in out:o[2]=int(np.searchsorted(TIERS,o[3]*1e6,'right'))-1
+    big=sorted(out,key=lambda o:-o[3])[:14];return [o[:9]+[o[9][0] or ''] for o in out if o in big]
+def market(coin,per,digits,x,old,names,past):
     price=float(ask(type='l2Book',coin=coin)['levels'][0][0]['px']);x=x[x.m==coin].copy();x['s_']=np.sign(x.s);x['n']=x.s.abs()*price
     x['d']=(x.s_*(1-x.l/price)).where(x.l>0,9).fillna(9);gone=(x.d<=0).sum();x=x[x.d>0];x['d']=x.d.clip(.0003,9);x['tier']=pd.cut(x.n,TIERS,labels=False);x['win']=(x.s_*(price/x.e-1)>0).astype(int);sides={}
     for side,s in(('long',1),('short',-1)):
@@ -53,7 +62,7 @@ def market(coin,per,digits,x,old,names):
             q=p[p.tier==t]
             if t>2:
                 for r in q.itertuples():
-                    if r.d<=.5:units.append([t,round(r.d,4),int(r.win),round(r.n/1e6,2),int(r.v),round(r.e,digits),round(r.l,digits)])
+                    if r.d<=.5:units.append([t,round(r.d,4),int(r.win),round(r.n/1e6,2),int(r.v),round(r.e,digits),round(r.l,digits),r.u])
                 continue
             k=(q.w.cumsum()-1)//per                     # so many accounts to a figure, each asked one counting for w
             for _,g in q.groupby(k):
@@ -66,13 +75,13 @@ def market(coin,per,digits,x,old,names):
     now=int(time.time());bars=[[b['t']//1000,*(float(b[k]) for k in 'ohlc')] for b in ask(type='candleSnapshot',req=dict(coin=coin,interval='1h',startTime=(now//3600-72)*3600000,endTime=now*1000))][-72:]
     dex=ask(type='metaAndAssetCtxs',**({'dex':'xyz'} if ':' in coin else {}));oi=next(float(c['openInterest']) for a,c in zip(dex[0]['universe'],dex[1]) if a['name']==coin)*price/2e6;got=(sides['long']['money'],sides['short']['money'])
     print(coin,price,'open interest',round(oi,1),'found long, short',got,'people',sides['long']['people'],sides['short']['people'],'past their price',gone,'units',[len(sides[k]['units']) for k in sides],[sides[k]['tiers'] for k in sides])
-    z=dict(at=now,price=round(price,digits),per=per,digits=digits,bars=[[t,*(round(v,digits) for v in r)] for t,*r in bars],hits=[],walls=book(coin,price),odds=old['odds'],share=[round(100*g/oi) for g in got],stars=board(coin,x,price,digits,names),far={k:sides[k].pop('far') for k in sides},**sides);print(z['walls'],z['share']);return z
-def build(rows,D,names):
-    """rows: one account in one market each (live.py); D: the file as it is, for the past day and the chances; names: the stage names given so far, changed in place"""
+    z=dict(at=now,price=round(price,digits),per=per,digits=digits,bars=[[t,*(round(v,digits) for v in r)] for t,*r in bars],hits=[],walls=book(coin,price),odds=old['odds'],share=[round(100*g/oi) for g in got],stars=board(coin,x,price,digits,names),fallen=graves(coin,past,digits,names),day24=[len({(r.get('u') or r['t']) for r in past if r['m']==coin and now-r['t']<86400}),round(sum(r['n'] for r in past if r['m']==coin and now-r['t']<86400)/1e6,2)],far={k:sides[k].pop('far') for k in sides},**sides);print(z['walls'],z['share']);return z
+def build(rows,D,names,past=()):
+    """rows: one account in one market each (live.py); D: the file as it is, for the past day and the chances; names: the stage names given so far, changed in place; past: who was closed by force lately"""
     a=pd.DataFrame(rows);x=a[a.s.notna()].copy();print(len(a),'asked',a.x.value_counts().to_dict() if 'x' in a else '',len(x),'hold something');out={}
     for k,coin,per in(('btc','BTC',10),('nq','xyz:XYZ100',1)):
         old={**(D.get(k+'20') or D[k]),'of':k};old['at']=old['day'][0][0];[old.pop(q,None) for q in('stamp','name','note')]
-        out[k]={**market(coin,per,0,x,old,names),'past':k+'20'};out[k+'20']=old
+        out[k]={**market(coin,per,0,x,old,names,past),'past':k+'20'};out[k+'20']=old
     return out
 if __name__=='__main__':
-    f=Path('live/names.json');names=json.loads(f.read_text()) if f.exists() else {};out=build([json.loads(r) for r in open('live/now.jsonl')],json.load(open(F)),names);f.write_text(json.dumps(names));json.dump(out,open(F,'w'),ensure_ascii=False,separators=(',',':'));print(len(open(F).read()))
+    f=Path('live/names.json');names=json.loads(f.read_text()) if f.exists() else {};out=build([json.loads(r) for r in open('live/now.jsonl')],json.load(open(F)),names,json.loads(Path('live/fallen.json').read_text()) if Path('live/fallen.json').exists() else []);f.write_text(json.dumps(names));json.dump(out,open(F,'w'),ensure_ascii=False,separators=(',',':'));print(len(open(F).read()))

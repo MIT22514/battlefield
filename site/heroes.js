@@ -1,7 +1,7 @@
 // Six heroes of the Three Kingdoms to stand on the field in your place. Everybody looks towards +z, the right hand is at -x, the head sits at 4.37.
 import * as T from 'three';
-import {Kit,loft,lathe,grid,rod,ball,ring,spike,block,cut} from './forge.js?v=b908c92a';
-import {man,horse,cape,shaft} from './models.js?v=b908c92a';
+import {Kit,loft,lathe,grid,rod,ball,ring,spike,block,cut} from './forge.js?v=9b37b69e';
+import {man,horse,cape,shaft} from './models.js?v=9b37b69e';
 const {PI,sin,cos,abs}=Math,both=f=>{for(const s of[-1,1])f(s)},HAIR='hair';
 const put=(k,g,c,...at)=>k.add('body',g,c,...at);
 function mount(k,{coat,mane='hair',cloth,trim='gold'}){k.under=new Kit().join(horse({mane,trim}).dye(cloth,coat),0,0,0,0,1.1)}

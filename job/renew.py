@@ -45,6 +45,33 @@ def listen(new):
                 m=json.loads(w.recv())
                 if m.get('channel')=='trades':new.update((u,t['coin']) for t in m['data'] for u in t['users'])
         except Exception as e:print('trades:',type(e).__name__);time.sleep(5)
+def fell(was,t):
+    """who of those whose position shrank or went away was closed by the exchange: its list of fills says so, with time, price and loss. was: {(account, market): the last look before}"""
+    out=[];span={}
+    for m in COINS:
+        z=[r['t'] for (u,k),r in was.items() if k==m]
+        if z:
+            try:b=net.post(U,json={'type':'candleSnapshot','req':dict(coin=m,interval='15m',startTime=(min(z)-900)*1000,endTime=t*1000)},timeout=15).json();span[m]=[(c['t']/1000,float(c['l']),float(c['h'])) for c in b]
+            except Exception:pass
+    def near(k):
+        r=was[k];b=[c for c in span.get(k[1],[]) if c[0]>r['t']-900]
+        return bool(b and r.get('l')) and (min(c[1] for c in b)<=r['l']*1.02 if r['s']>0 else max(c[2] for c in b)>=r['l']*.98)
+    for u,m in sorted(was,key=lambda k:(not near(k),-was[k]['n']))[:60]:
+        r=was[(u,m)];q=None
+        for i in range(3):
+            pace(24)
+            try:a=net.post(U,json={'type':'userFillsByTime','user':u,'startTime':r['t']*1000,'endTime':t*1000,'aggregateByTime':True},timeout=15);q=a.json() if a.status_code==200 else None
+            except Exception:pass
+            if isinstance(q,list):pace(len(q)/20);break
+            time.sleep(8)
+        else:continue
+        q=[f for f in q if isinstance(f,dict) and f['coin']==m and (f.get('liquidation') or {}).get('liquidatedUser','').lower()==u.lower()]
+        for up,way in((1,'Long'),(0,'Short')):
+            g=[f for f in q if way in f['dir']];n=sum(float(f['px'])*float(f['sz']) for f in g)
+            if n<1e5:continue
+            size=sum(float(f['sz']) for f in g);loss=-sum(float(f['closedPnl']) for f in g);same=(r['s']>0)==bool(up)
+            out.append(dict(u=u,m=m,t=max(f['time'] for f in g)//1000,up=up,n=n,loss=loss,v=r['v'] if same else 0,e=n/size+(1 if up else -1)*loss/size,px=n/size))
+    print(len(was),'shrank,',len(out),'of them closed by force',[(round(o['n']/1e6,2),o['m'],o['up']) for o in out]);return out
 def rank(r,t):
     """smaller comes first: hours since the last look, times how much the account matters"""
     age=(t-r['t'])/3600
@@ -61,12 +88,12 @@ if __name__=='__main__':
     g=S/'skipped.txt';skip={tuple(x.split()) for x in g.read_text().splitlines()} if g.exists() else set()      # small accounts that a sampled one stands for
     try:newest(book,skip)
     except Exception as e:print('snapshot:',type(e).__name__,e)
-    new=set();threading.Thread(target=listen,args=(new,),daemon=True).start();t=time.time();todo=sorted(book,key=lambda k:rank(book[k],t));done=0
+    new=set();was={};threading.Thread(target=listen,args=(new,),daemon=True).start();t=time.time();todo=sorted(book,key=lambda k:rank(book[k],t));done=0
     def take(keys):
         global done
         with ThreadPoolExecutor(10) as p:
             for k,r in zip(keys,p.map(ask,keys)):
-                if r:done+=1;w=book.get(k,{}).get('w',1);book[k]={**r,'w':1 if r.get('n',0)>=1e4 else w}
+                if r:done+=1;o=book.get(k,{});w=o.get('w',1);o.get('s') and o.get('n',0)>=1e5 and (r.get('s') or 0)*(1 if o['s']>0 else -1)<.9*abs(o['s']) and was.setdefault(k,o);book[k]={**r,'w':1 if r.get('n',0)>=1e4 else w}
     for i in range(0,len(todo),500):
         if time.time()>END-20:break
         take(todo[i:i+500]);fresh=[k for k in list(new) if k not in book and k not in skip]
@@ -78,4 +105,8 @@ if __name__=='__main__':
         for (u,m),r in book.items():q.write(json.dumps(dict(u=u,m=m,**r))+'\n')
     rows=[dict(m=m,u=u,**r) for (u,m),r in book.items() if r['t']];ages=[(time.time()-r['t'])/3600 for r in rows if 's' in r];print(done,'asked',len(book),'known, oldest',round(max(ages or [0]),1),'hours')
     if sum('s' in r for r in rows)<3000:print('too few yet: the site keeps its old file');sys.exit()
-    h=S/'names.json';names=json.loads(h.read_text()) if h.exists() else {};out=now.build(rows,json.loads(OUT.read_text()),names);h.write_text(json.dumps(names));OUT.write_text(json.dumps(out,ensure_ascii=False,separators=(',',':')));print(OUT.stat().st_size,'bytes')
+    j=S/'fallen.json';seed=Path(__file__).parent/'fallen.json';past=json.loads(j.read_text()) if j.exists() else [];have={(r['t'],r['m']) for r in past};past+=[r for r in (json.loads(seed.read_text()) if seed.exists() else []) if (r['t'],r['m']) not in have];t=int(time.time())
+    try:past+=fell(was,t)
+    except Exception as e:print('fallen:',type(e).__name__,e)
+    past=[r for r in past if t-r['t']<172800];j.write_text(json.dumps(past))
+    h=S/'names.json';names=json.loads(h.read_text()) if h.exists() else {};out=now.build(rows,json.loads(OUT.read_text()),names,past);h.write_text(json.dumps(names));OUT.write_text(json.dumps(out,ensure_ascii=False,separators=(',',':')));print(OUT.stat().st_size,'bytes')
