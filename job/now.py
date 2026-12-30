@@ -1,0 +1,54 @@
+"""Puts today into field/data.json, beside 2026-12-20 (keys btc20, nq20): positions from live/now.jsonl (live.py), candles and waiting orders from Hyperliquid's public interface.
+  python now.py      accounts under $10,000 were asked one in w: each stands for w accounts. The exchange's open interest counts both sides (twice the archive's longs on 177 coins), so half of it is one side"""
+import json,sys,time
+import numpy as np,pandas as pd,requests
+U='https://api.hyperliquid.xyz/info';F='field/data.json';TIERS=[0,1e4,1e5,1e6,1e7,1e12]
+def ask(**k):
+    for i in range(6):
+        r=requests.post(U,json=k,timeout=15)
+        if r.status_code==200:return r.json()
+        time.sleep(5*(i+1))
+    raise SystemExit(f'no answer: {k}')
+def book(coin,price):
+    d={'long':{},'short':{}}
+    for sig in(3,2):
+        for side,rows in zip(('long','short'),ask(type='l2Book',coin=coin,nSigFigs=sig)['levels']):
+            for x in rows:
+                p,n=float(x['px']),float(x['px'])*float(x['sz']);d[side].setdefault(sig,[]).append((abs(p/price-1),n))
+    out={}
+    for side,b in d.items():
+        reach=max(r for r,_ in b[3]);c=[0]
+        for e in(.01,.02,.03,.05):c.append(sum(n for r,n in b[3] if r<=e) if e<=reach else max(c[-1],sum(n for r,n in b[2] if r<=e)))
+        out[side]=[round(float(v)/1e6,2) for v in np.diff(c)]
+    return out
+def market(coin,per,digits,x,old):
+    price=float(ask(type='l2Book',coin=coin)['levels'][0][0]['px']);x=x[x.m==coin].copy();x['s_']=np.sign(x.s);x['n']=x.s.abs()*price
+    x['d']=(x.s_*(1-x.l/price)).where(x.l>0,9).fillna(9);gone=(x.d<=0).sum();x=x[x.d>0];x['d']=x.d.clip(.0003,9);x['tier']=pd.cut(x.n,TIERS,labels=False);x['win']=(x.s_*(price/x.e-1)>0).astype(int);sides={}
+    for side,s in(('long',1),('short',-1)):
+        p=x[x.s_==s].sort_values('d');units=[]
+        for t in range(5):
+            q=p[p.tier==t]
+            if t>2:
+                for r in q.itertuples():
+                    if r.d<=.5:units.append([t,round(r.d,4),int(r.win),round(r.n/1e6,2),int(r.v),round(r.e,digits),round(r.l,digits)])
+                continue
+            k=(q.w.cumsum()-1)//per                     # so many accounts to a figure, each asked one counting for w
+            for _,g in q.groupby(k):
+                if g.w.sum()<per/2 and len(units):continue
+                if g.d.median()<=.5:units.append([t,round(float(g.d.median()),4),int(np.average(g.win,weights=g.w)>=.5)])
+        edge=np.arange(0,.2001,.001);c=np.concatenate([[0],p.w.cumsum().values]);u=np.concatenate([[0],(p.n*p.w).cumsum().values]);i=np.searchsorted(p.d.values,edge,'right');people=int(p.w.sum());drawn=sum((per if a[0]<3 else 1) for a in units)
+        sides[side]=dict(people=people,money=round(float((p.n*p.w).sum())/1e6,1),middle=round(float(p.n.repeat(p.w).median())),tiers=[[int(p.w[p.tier==t].sum()),round(float((p.n*p.w)[p.tier==t].sum())/1e6,2)] for t in range(5)],winning=round(100*float(np.average(p.win,weights=p.w))),dead=c[i].astype(int).tolist(),usd=[round(float(v)/1e6,2) for v in u[i]],units=units)
+        sides[side]['far']=round(100*float(p.w[p.d>.5].sum())/people)
+    now=int(time.time());bars=[[b['t']//1000,*(float(b[k]) for k in 'ohlc')] for b in ask(type='candleSnapshot',req=dict(coin=coin,interval='1h',startTime=(now//3600-72)*3600000,endTime=now*1000))][-72:]
+    dex=ask(type='metaAndAssetCtxs',**({'dex':'xyz'} if ':' in coin else {}));oi=next(float(c['openInterest']) for a,c in zip(dex[0]['universe'],dex[1]) if a['name']==coin)*price/2e6;got=(sides['long']['money'],sides['short']['money'])
+    print(coin,price,'open interest',round(oi,1),'found long, short',got,'people',sides['long']['people'],sides['short']['people'],'past their price',gone,'units',[len(sides[k]['units']) for k in sides],[sides[k]['tiers'] for k in sides])
+    z=dict(at=now,price=round(price,digits),per=per,digits=digits,bars=[[t,*(round(v,digits) for v in r)] for t,*r in bars],hits=[],walls=book(coin,price),odds=old['odds'],share=[round(100*g/oi) for g in got],far={k:sides[k].pop('far') for k in sides},**sides);print(z['walls'],z['share']);return z
+def build(rows,D):
+    """rows: one account in one market each (live.py); D: the file as it is, for the past day and the chances"""
+    a=pd.DataFrame(rows);x=a[a.s.notna()].copy();print(len(a),'asked',a.x.value_counts().to_dict() if 'x' in a else '',len(x),'hold something');out={}
+    for k,coin,per in(('btc','BTC',10),('nq','xyz:XYZ100',1)):
+        old={**(D.get(k+'20') or D[k]),'of':k};old['at']=old['day'][0][0];[old.pop(q,None) for q in('stamp','name','note')]
+        out[k]={**market(coin,per,0,x,old),'past':k+'20'};out[k+'20']=old
+    return out
+if __name__=='__main__':
+    out=build([json.loads(r) for r in open('live/now.jsonl')],json.load(open(F)));json.dump(out,open(F,'w'),ensure_ascii=False,separators=(',',':'));print(len(open(F).read()))

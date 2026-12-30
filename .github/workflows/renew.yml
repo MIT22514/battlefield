@@ -1,0 +1,33 @@
+# Every hour: ask Hyperliquid who holds what, then put the site online with the new file. Runs by itself only once the repository is public.
+name: renew
+on:
+  schedule: [{cron: '23 * * * *'}]
+  push: {branches: [main]}
+  workflow_dispatch: {inputs: {minutes: {description: 'how long to ask, in minutes', default: '10'}}}
+permissions: {contents: read, pages: write, id-token: write}
+concurrency: {group: renew, cancel-in-progress: false}
+jobs:
+  renew:
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: {name: github-pages, url: '${{ steps.site.outputs.page_url }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas pyarrow requests websocket-client
+      - uses: actions/cache/restore@v4
+        with: {path: state, key: 'accounts-${{ github.run_id }}', restore-keys: accounts-}
+      - run: test -f state/data.json && cp state/data.json site/data.json || true
+      - run: python -u job/renew.py state ${{ inputs.minutes || (github.event_name == 'push' && '1') || '10' }}
+      - run: cp site/data.json state/data.json
+      - uses: actions/cache/save@v4
+        if: always()
+        with: {path: state, key: 'accounts-${{ github.run_id }}'}
+      - uses: actions/upload-pages-artifact@v3
+        if: ${{ !github.event.repository.private }}
+        with: {path: site}
+      - uses: actions/deploy-pages@v4
+        id: site
+        if: ${{ !github.event.repository.private }}
