@@ -1,12 +1,12 @@
 // 多空战场: every account of data.json stands on a field at the price at which it is liquidated. x means nothing, z is the price.
 import * as T from 'three';
-import {MapControls} from './MapControls.js?v=d2468939';
-import * as made from './models.js?v=d2468939';
-import {HEROES} from './heroes.js?v=d2468939';
-import {surface,detail} from './forge.js?v=d2468939';
-import {WORDS,LANGS,first as mother} from './words.js?v=d2468939';
-import {LIVE,HOME,connect,candles} from './live.js?v=d2468939';
-import {draw} from './paper.js?v=d2468939';
+import {MapControls} from './MapControls.js?v=f459794e';
+import * as made from './models.js?v=f459794e';
+import {HEROES} from './heroes.js?v=f459794e';
+import {surface,detail} from './forge.js?v=f459794e';
+import {WORDS,LANGS,first as mother} from './words.js?v=f459794e';
+import {LIVE,HOME,connect,candles} from './live.js?v=f459794e';
+import {draw} from './paper.js?v=f459794e';
 let live=false;
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},still=matchMedia('(prefers-reduced-motion:reduce)').matches,slim=innerWidth<761;
 let W=WORDS[mother()];const usd=m=>W.money(m),num=v=>v.toLocaleString('en',{maximumFractionDigits:0});
@@ -260,7 +260,7 @@ function facts(past){const C=W.card,L=past?.L??STEPS[you.lev],side=past?.side??y
 async function report(past){past=past?.L?past:null;if(show&&show<3){show=3;shove(0);front=aim;moving=false;lo=m.lo||0;hi=m.hi||0;stand();hero.position.z=zed(front)+you.s*GAP;fight(0)}const box=$('paper0'),o=facts(past),text=JSON.stringify(o)+W.card.dead;$('paper').classList.remove('hot');
   if(!$('fnum')){const l=el('link');l.id='fnum';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Anton&display=swap';const there=new Promise(r=>{l.onload=l.onerror=r});document.head.append(l);await Promise.race([there,new Promise(r=>setTimeout(r,2500))])}
   await Promise.race([Promise.all([document.fonts.load('40px Anton','0123456789'),document.fonts.load(`40px ${o.brush}`,text),...[900,700,500].map(w=>document.fonts.load(`${w} 40px "${o.sans}"`,text))]),new Promise(r=>setTimeout(r,3500))]).catch(()=>{});
-  if(o.site&&!past)try{const {encode}=await import('./qr.js?v=d2468939');o.qr=encode(m.of||push||film?HOME:link(),{ecc:'L',border:0}).data}catch{}
+  if(o.site&&!past)try{const {encode}=await import('./qr.js?v=f459794e');o.qr=encode(m.of||push||film?HOME:link(),{ecc:'L',border:0}).data}catch{}
   const paper=draw(o),blob=await new Promise(r=>paper.toBlob(r,'image/png')),img=$('shot'),file=new File([blob],`${W.title}-${o.name}.png`,{type:'image/png'});if(img.src)URL.revokeObjectURL(img.src);img.src=URL.createObjectURL(blob);img.alt=[o.line,o.name,o.coin,o.bet,o.verdict,o.big,o.sub].join(' ');$('hold').textContent=W.card.hold;
   const does=[];if(LIVE){const a=el('a',W.card.save);a.href=img.src;a.download=file.name;does.push(a);if(navigator.canShare?.({files:[file]}))does.push(press(W.card.share,null,()=>navigator.share({files:[file]}).catch(()=>{})))}does.push(press(W.card.close,null,()=>box.close()));$('does').replaceChildren(...does);if(!box.open)box.showModal();return paper}
 
@@ -298,4 +298,4 @@ const ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),-1),at=new T.
 gl.domElement.addEventListener('pointerleave',()=>$('tip').style.opacity=0);hand.addEventListener('start',()=>{hand.fly=null});
 addEventListener('resize',size);
 Promise.all([fetch('./data.json').then(r=>r.json()),Promise.race([letters(),new Promise(r=>setTimeout(r,3500))]).catch(()=>{})]).then(([d])=>{D=dated(d);html();if(tight)$('same').after($('tongue'));faces();land();let keep=look;look='all';document.body.classList.toggle('out',!!you.out);look0=='all'&&you.out&&(keep=look0);page();size();cam.position.set(...VIEW.all[0]);hand.target.set(...VIEW.all[1]);hand.fly=null;$('wait').remove();let first=true;try{first=!localStorage.getItem('battle')}catch{}setTimeout(()=>{if(!film)watch(keep);if(first&&!still)setTimeout(()=>{if(!film&&!push)demo()},1700)},still?0:900);
-  $('lev').oninput=()=>{you.lev=+$('lev').value;bet()};$('entry').oninput=()=>{delete you.near[now];delete you.was[now];const v=+$('entry').value;if(v>0)you.open[now]=fresh(v,{typed:1});else delete you.open[now];me();save()};const out=()=>{const t=W.went(you.name);go(true);save();show=3;if(push)shove(0);$('told').textContent=t};$('same').onclick=()=>{delete you.open[now];delete you.near[now];deploy();$('entry').value=m.now;me();out()};$('go').onclick=()=>{delete you.near[now];deploy();me();out();navigator.storage?.persist?.().catch(()=>{})};begin();self.battle={retreat,again,past,traded,go,link,guard,world,hero:()=>hero,speak,report,tick:(k,p)=>tick1(k,p),cam,hand,watch,units,time,gl,you,me,play,shove,roll,demo,jump:v=>{watch(v);hand.fly.t=.9999},pick:k=>{now=k;page()}};requestAnimationFrame(tick)}).catch(e=>{$('wait').textContent=W.broken;console.error(e)});
+  $('lev').oninput=()=>{you.lev=+$('lev').value;bet()};$('entry').oninput=()=>{delete you.near[now];delete you.was[now];const v=+$('entry').value;if(v>0)you.open[now]=fresh(v,{typed:1});else delete you.open[now];me();save()};const out=()=>{const t=W.went(you.name);go(true);save();show=3;if(push)shove(0);$('told').textContent=t};$('same').onclick=()=>{delete you.open[now];delete you.near[now];deploy();$('entry').value=m.now;me();out()};$('go').onclick=()=>{delete you.near[now];deploy();me();out();navigator.storage?.persist?.().catch(()=>{})};begin();self.battle={dress,retreat,again,past,traded,go,link,guard,world,hero:()=>hero,speak,report,tick:(k,p)=>tick1(k,p),cam,hand,watch,units,time,gl,you,me,play,shove,roll,demo,jump:v=>{watch(v);hand.fly.t=.9999},pick:k=>{now=k;page()}};requestAnimationFrame(tick)}).catch(e=>{$('wait').textContent=W.broken;console.error(e)});
