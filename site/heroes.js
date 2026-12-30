@@ -1,6 +1,6 @@
 // Six heroes of the Three Kingdoms to stand on the field in your place. Everybody looks towards +z, the right hand is at -x.
 import * as T from 'three';
-import {Kit} from './models.js';
+import {Kit} from './models.js?v=56eecdbb';
 const box=(a,b,c)=>new T.BoxGeometry(a,b,c),cyl=(a,b,h,n=9)=>new T.CylinderGeometry(a,b,h,n),ball=(r,d=2)=>new T.IcosahedronGeometry(r,d),cone=(r,h,n=9)=>new T.ConeGeometry(r,h,n),arc=(r,t,a,n=14)=>new T.TorusGeometry(r,t,6,n,a),pill=(r,l,n=9)=>new T.CapsuleGeometry(r,l,3,n);
 const cut=(pts,deep=.1)=>{const s=new T.Shape(pts.map(([x,y])=>new T.Vector2(x,y)));return new T.ExtrudeGeometry(s,{depth:deep,bevelEnabled:false,curveSegments:4}).translate(0,0,-deep/2)};
 const GOLD='#e9b43a',STEEL='#e6edf1',HAIR='#17120f',BOOT='#2a211c',PI=Math.PI;
