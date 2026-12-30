@@ -1,12 +1,12 @@
 // 多空战场: every account of data.json stands on a field at the price at which it is liquidated. x means nothing, z is the price.
 import * as T from 'three';
-import {MapControls} from './MapControls.js?v=f459794e';
-import * as made from './models.js?v=f459794e';
-import {HEROES} from './heroes.js?v=f459794e';
-import {surface,detail} from './forge.js?v=f459794e';
-import {WORDS,LANGS,first as mother} from './words.js?v=f459794e';
-import {LIVE,HOME,connect,candles} from './live.js?v=f459794e';
-import {draw} from './paper.js?v=f459794e';
+import {MapControls} from './MapControls.js?v=ec35adb4';
+import * as made from './models.js?v=ec35adb4';
+import {HEROES} from './heroes.js?v=ec35adb4';
+import {surface,detail} from './forge.js?v=ec35adb4';
+import {WORDS,LANGS,first as mother} from './words.js?v=ec35adb4';
+import {LIVE,HOME,connect,candles} from './live.js?v=ec35adb4';
+import {draw} from './paper.js?v=ec35adb4';
 let live=false;
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},still=matchMedia('(prefers-reduced-motion:reduce)').matches,slim=innerWidth<761;
 let W=WORDS[mother()];const usd=m=>W.money(m),num=v=>v.toLocaleString('en',{maximumFractionDigits:0});
@@ -59,7 +59,11 @@ Object.values(ZONE).forEach((q,i)=>{q.position.y=.04+i*.01;q.renderOrder=i+1;wor
 function tag(text,cls,x,y,z,ax=.5,ay=.5){const e=el('span',text,cls);$('tags').append(e);const t={e,p:new T.Vector3(x,y,z),ax,ay};tags.push(t);return t}
 function clear(q){q.traverse(o=>{if(o.isMesh&&!o.userData.keep){o.geometry.dispose?.()}o.dispose?.()});world.remove(q)}
 
-function muster(){walkers.clear();                                                               // everybody to their place
+// the board: real accounts under a general's name each (given by the hourly job, the same for as long as the account stays)
+let stars=[];const big=u=>u.star??={side:u.side,s:u.s,t:u.t,q:u.u[3]/m.price,v:u.u[4],e:u.u[5],l:u.u[6],name:'',unit:u},earned=a=>a.s*a.q*(m.now-a.e),worth=a=>usd(a.q*m.now),
+  story=a=>(a.name?a.name+W.colon:'')+W.tip.big(CLAN[a.side].plain,ARMS[a.t].name,worth(a),a.v,num(a.e),a.l>0?W.tip.at(a.s>0,num(a.l)):W.tip.never,W.earned(earned(a)))+(a.unit?'':W.tip.unseen);
+function muster(){marked=null;walkers.clear();                                                               // everybody to their place
+  stars=(m.stars||[]).map(([up,t,n,v,e,l,name])=>({side:up?'long':'short',s:up?1:-1,t,q:n/m.price,v,e,l,name:W.stars[up?'long':'short'][name]||''}));const known=new Map(stars.map(a=>[[a.side,a.v,a.e,a.l].join(),a]));
   if(groups)clear(groups);groups=new T.Group();world.add(groups);units=[];walls=[];flags=[];tags.forEach(t=>t.e.remove());tags=[];
   const cell=5,grid=new Map(),near=(x,z,f)=>{const i=Math.floor(x/cell),j=Math.floor(z/cell);for(let a=i-2;a<=i+2;a++)for(let b=j-2;b<=j+2;b++)for(const u of grid.get(a+','+b)||[])f(u)},keep=u=>{const k=Math.floor(u.x/cell)+','+Math.floor(u.z/cell);grid.has(k)||grid.set(k,[]);grid.get(k).push(u)};
   const top=Math.max(...m.walls.long,...m.walls.short);
@@ -70,7 +74,7 @@ function muster(){walkers.clear();                                              
     for(const {u} of order){const [t,d,win]=u,r=ARMS[t].r;let best=1e9,bx=0,bz=0;
       for(let n=0;n<(t?60:14);n++){const x=X0+(rnd()-.5)*(WIDE-r*2),slack=t>2?2.2:.7;let z=Math.max(r*.7+1.6,Math.min(CAMP-r*.5,depth(d)+(rnd()-.5)*slack*(n?1:.2))),o=n*.0005;
         for(const w of walls)if(w.side==side&&Math.abs(z-Math.abs(w.z))<r*.7+.9)o+=t>1?1.5:.5;near(x,z*s,q=>{const gap=(r+q.r)*.86-Math.hypot((x-q.x),(z*s-q.z)*1.1);if(gap>0)o+=gap});if(o<best){best=o;bx=x;bz=z;if(o<.01)break}}
-      const q={t,d,win,side,s,r,u,x:bx,z:bz*s,ry:(s>0?Math.PI:0)+(rnd()-.5)*(t>2?.25:.7),k:(t==4?Math.min(1.25,.72+u[3]/90):t==3?1+Math.min(.25,u[3]/40):t==2?1.32:t==1?1.12:.98+rnd()*.12),lie:rnd(),coat:COAT[Math.floor(rnd()*5)]};units.push(q);keep(q)}
+      const q={t,d,win,side,s,r,u,x:bx,z:bz*s,ry:(s>0?Math.PI:0)+(rnd()-.5)*(t>2?.25:.7),k:(t==4?Math.min(1.25,.72+u[3]/90):t==3?1+Math.min(.25,u[3]/40):t==2?1.32:t==1?1.12:.98+rnd()*.12),lie:rnd(),coat:COAT[Math.floor(rnd()*5)]};if(t>2){const a=known.get([side,...u.slice(4,7)].join());if(a&&!a.unit){q.star=a;a.unit=q}}units.push(q);keep(q)}
   }
   ARMS.forEach((a,t)=>{for(const side of['long','short']){const l=units.filter(u=>u.t==t&&u.side==side);if(!l.length)continue;const c=CLAN[side],hi=new T.Color(c.color),lo=new T.Color(c.pale),set={l,hi,lo};set.kit=[];set.fine=[];set.cap=Math.min(l.length,(slim?[46,24,8,5,3]:[120,60,18,10,5])[t]);for(const k in a.far){const q=many(a.far[k],l.length),n=many(a.geo[k],set.cap);n.count=0;for(const x of[q,n]){x.userData.keep=true;groups.add(x)}set.kit.push(k);set[k]=q;set.fine.push(n)}l.forEach((u,i)=>{u.i=i;u.set=set;u.M=new T.Matrix4();u.px=null;u.near=false});flags.push(set);
     if(t==4){const map=paint(512,320,(g,w,h)=>{g.fillStyle=c.color;g.fillRect(0,0,w,h);g.strokeStyle='#f3c44e';g.lineWidth=16;g.strokeRect(14,14,w-28,h-28);g.fillStyle='#ffefc2';g.font='250px '+brush();g.textAlign='center';g.textBaseline='middle';g.fillText(W.chief,w/2,h/2+10)}),q=many(made.cloth(8,5.2),l.length,wave(map));set.flag=q;groups.add(q)}}});
@@ -82,10 +86,10 @@ function muster(){walkers.clear();                                              
   // the road of candles
     const t0=m.bars[0][0],n=(m.bars.at(-1)[0]-t0)/3600+1,bx=t=>ROADX-ROAD/2+1.5+(ROAD-3)*((t-t0)/3600+.5)/n,zz=p=>{const r=p/m.price-1;return r<0?depth(-r):-depth(r)},w=(ROAD-3)/n,one=new T.BoxGeometry(1,1,1),body=many(one,m.bars.length,new T.MeshLambertMaterial()),wick=many(one,m.bars.length,new T.MeshLambertMaterial());
   m.bars.forEach(([t,o,h,l,c],i)=>{const f=(q,a,b,wd,y)=>{A.position.set(bx(t),y/2,(zz(a)+zz(b))/2);A.rotation.set(0,0,0);A.scale.set(wd,y,Math.max(.25,Math.abs(zz(a)-zz(b))));A.updateMatrix();q.setMatrixAt(i,A.matrix);q.setColorAt(i,new T.Color(c>=o?'#cf2f1f':'#2d7d4f'))};f(body,o,c,w*.74,1.5);f(wick,h,l,w*.2,.8)});groups.add(body,wick);const za=zz(Math.max(...m.bars.map(b=>b[2])))-6,zb=zz(Math.min(...m.bars.map(b=>b[3])))+6,road=sheet(ROAD,zb-za,{color:'#fbf1da',opacity:.86});road.position.set(ROADX,.05,(za+zb)/2);groups.add(road);
-  const big=[...m.hits].sort((a,b)=>b[2]-a[2]).slice(0,slim?6:10),mark=many(new T.OctahedronGeometry(1),big.length,new T.MeshBasicMaterial({color:'#ffb01f'}),false);big.forEach(([t,sd,v,p],i)=>put(mark,i,bx(t),2.6,zz(p),0,.45+Math.min(.8,Math.sqrt(v)/9)));groups.add(mark);tag(W.days,'line',ROADX,0,za-2);
+  const big=[...m.hits].sort((a,b)=>b[2]-a[2]).slice(0,slim?6:10),mark=many(new T.OctahedronGeometry(1),big.length,new T.MeshBasicMaterial({color:'#ffb01f'}),false);big.forEach(([t,sd,v,p],i)=>put(mark,i,bx(t),2.6,zz(p),0,.45+Math.min(.8,Math.sqrt(v)/9)));groups.add(mark);tag(W.days,'line',ROADX,0,za-2).inside=true;
   // price lines
   const lines=new T.Group();let y=0;DEEP.forEach((h,i)=>{y+=h;for(const s of[1,-1]){if(i>6)continue;const q=sheet(WIDE+4,.16,{color:'#3c2c1a',opacity:.4});q.position.set(X0,.1,s*y);q.renderOrder=4;lines.add(q);if(i!=3&&i!=4)continue;const pc=(s>0?'−':'+')+EDGE[i+1]*100+'%';tag(slim?num(m.price*(1-s*EDGE[i+1])):`${num(m.price*(1-s*EDGE[i+1]))}（${pc}）`,'line',X0+WIDE/2+(slim?0:3),0,s*y,slim?1:0,.5)}});groups.add(lines);
-  for(const side of['long','short'])units.filter(u=>u.t==4&&u.side==side).sort((a,b)=>b.u[3]-a.u[3]).slice(0,1).forEach(u=>{u.tag=tag(W.biggest(CLAN[side].plain,usd(u.u[3])),'boss '+side,u.x,21*u.k,u.z,.5,1)});
+  for(const side of['long','short'])units.filter(u=>u.t==4&&u.side==side).sort((a,b)=>b.u[3]-a.u[3]).slice(0,1).forEach(u=>{u.tag=tag(W.biggest(CLAN[side].plain,usd(u.u[3]),u.star?.name||''),'boss '+side,u.x,21*u.k,u.z,.5,1)});
   LINE.tag=tag('','now',X0-WIDE/2-1,1.5,0,slim?.3:1,.5);you.tag=tag('','you',0,18,0,.5,1);you.tag.e.append(el('b'),el('i'));you.tag.e.lastChild.append(el('s'));you.last=tag('','die',0,0,0,.5,.5)}
 
 let lo=0,hi=0;const fell=u=>u.side=='long'?lo>0&&u.d<=lo+1e-9:hi>0&&u.d<=hi+1e-9;                                                                // how far the price has fallen and risen, as shares
@@ -111,7 +115,7 @@ let stood=9,shade=false,show=0;const tight=slim||innerHeight<520;
 
 // you: the hero, where the exchange would close you, and how often this year the price went that far
 const STEPS=[1,2,3,5,10,20,30,40,50,75,100,125],KEEP={btc:.004,nq:.01};let look0='me';let hero=null,you={log:[],who:'zhao',side:'long',lev:5,open:{},was:{},near:{},s:1,d:1,dead:false,fall:1},clock='';
-try{const o=JSON.parse(localStorage.getItem('battle')||'{}');if(HEROES.some(h=>h.id==o.who))you.who=o.who;if(o.side=='short')you.side='short';if(o.lev>=0&&o.lev<12)you.lev=o.lev|0;you.out=!!o.out;you.alarm=!!o.alarm;if(Array.isArray(o.log))you.log=o.log;if(o.look=='all')look0='all';if(KEEP[o.now])now=o.now;for(const k of['btc','nq']){const w=o.open?.[k];if(w?.p>0&&w.t>0&&(you.out||w.on||w.typed))you.was[k]={who:you.who,side:you.side,lev:you.lev,...w,on:w.on??(you.out?1:0)}}}catch{}
+try{const o=JSON.parse(localStorage.getItem('battle')||'{}');if(HEROES.some(h=>h.id==o.who))you.who=o.who;if(o.side=='short')you.side='short';if(o.lev>=0&&o.lev<12)you.lev=o.lev|0;you.out=!!o.out;you.alarm=!!o.alarm;if(Array.isArray(o.log))you.log=o.log;if(o.look=='all')look0='all';if(['win','lose','big'].includes(o.tab))you.tab=o.tab;if(KEEP[o.now])now=o.now;for(const k of['btc','nq']){const w=o.open?.[k];if(w?.p>0&&w.t>0&&(you.out||w.on||w.typed))you.was[k]={who:you.who,side:you.side,lev:you.lev,...w,on:w.on??(you.out?1:0)}}}catch{}
 // #zhao-long-30-44200-btc-<when>: somebody else's battle, sent as a link; nothing of one's own is touched
 {const [w,s,L,p,k,t]=location.hash.slice(1).split('-'),i=STEPS.indexOf(+L);if(HEROES.some(h=>h.id==w)&&(s=='long'||s=='short')&&i>=0&&+p>0&&KEEP[k]){Object.assign(you,{who:w,side:s,lev:i,out:true,guest:k,alarm:false,was:{[k]:{p:+p,t:parseInt(t,36)||0,who:w,side:s,lev:i}}});now=k}}
 you.open={...you.was};
@@ -144,13 +148,22 @@ function say(){const L=STEPS[you.lev],long=you.side=='long',q=m.now,d=you.gap=lo
   else if(you.safe){H.append(...W.safe(b));p.append(W.never)}
   else{const week=pct(chance('week',d));H.append(...W.head(long,b(share(d)),slim));p.append(W.liq(num(you.liq),slim),...W.week(week,b,slim))}
   const n=rank(Math.max(0,you.d)),all=m[you.side].people,li=x=>{const q=el('li');q.append(...x);return q};const won=100*L*you.s*(m.now/enter()-1);$('paper')?.classList.toggle('hot',live&&!m.of&&!push&&(d<=0||downed()||won>=50));if(live&&!m.of)document.title=d<=0||downed()?W.fell(you.name):you.safe?W.title:W.tab(you.name,share(d));soon();$('facts').replaceChildren(...(you.safe||d<=0?[]:[li(W.before(num(n),side,b))]))}
-function soon(){const box=$('soon');if(!box)return;const rows=units.filter(u=>u.t>2).map(u=>({u,d:u.s>0?1-u.u[6]/m.now:u.u[6]/m.now-1})).filter(r=>r.d<.3&&r.d>-.02).sort((a,b)=>a.d-b.d).slice(0,slim?6:innerHeight<760?5:7),key=rows.map(r=>r.u.u[6]+share(Math.max(0,r.d))).join();if(box.key==key)return;box.key=key;
-  box.lastChild.replaceChildren(...rows.map(({u,d})=>{const b=press('',null,()=>{look='one';buttons();const s=u.s;hand.fly={p0:cam.position.clone(),t0:hand.target.clone(),p1:new T.Vector3(u.px+s*12,19,u.z+s*34),t1:new T.Vector3(u.px,5,u.z-s*4),t:0};if(tight)box.open=false});b.className=u.side+(d<=0?' gone':'');b.append(el('b',usd(u.u[3])),el('span',`${CLAN[u.side].plain} ${W.times(u.u[4])}`),el('i',d<=0?W.out:W.soon(u.s>0,share(d))));return b}))}
-const save=()=>{if(you.guest)return;try{localStorage.setItem('battle',JSON.stringify({who:you.who,side:you.side,lev:you.lev,out:(m?.of?you.open[m.of]?.on:you.out)?1:0,alarm:you.alarm?1:0,now:m?.of||now,look:look=='all'?'all':'me',open:{...you.was,...you.open},log:you.log.slice(-60)}))}catch{}};
+// go and see one of them, face to face, with the name above the head
+let marked=null;function visit(a){const u=a.unit;if(marked){marked.e.remove();tags=tags.filter(t=>t!=marked);marked=null}$('told').textContent=story(a);if(!u)return;look='one';buttons();const s=u.s,k=u.t==4?1.04:.88,up=(u.t==4?13.6:9.5)*u.k;marked=tag(`${a.name||CLAN[a.side].plain} ${W.earned(earned(a))}`,'boss seen '+a.side,u.px,up,u.z,.5,1);marked.first=true;tags.sorted=false;
+  hand.fly={p0:cam.position.clone(),t0:hand.target.clone(),p1:new T.Vector3(u.px+s*11*k,u.t==4?19*u.k:13,u.z-s*(slim?42:33)*k),t1:new T.Vector3(u.px,(u.t==4?11:5.5)*u.k,u.z),t:0}}
+function soon(){const box=$('soon');if(!box)return;const max=slim?6:innerHeight<760?5:7,tab=stars.length?you.tab||'soon':'soon',body=box.lastChild;let rows;
+  if(tab=='soon')rows=units.filter(u=>u.t>2).map(u=>({a:big(u),d:u.s>0?1-u.u[6]/m.now:u.u[6]/m.now-1})).filter(r=>r.d<.3&&r.d>-.02).sort((a,b)=>a.d-b.d);
+  else rows=stars.map(a=>({a,v:tab=='big'?a.q:(tab=='win'?1:-1)*earned(a)})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v);rows=rows.slice(0,max);
+  if(!box.rows){box.tabs=el('div',null,'tabs');box.tabs.append(...Object.keys(W.tabs).map(k=>{const b=press(W.tabs[k],false,()=>{you.tab=k;save();soon()});b.dataset.k=k;return b}));box.rows=[];body.append(box.tabs)}
+  box.tabs.hidden=!stars.length;for(const b of box.tabs.children)b.setAttribute('aria-pressed',String(b.dataset.k==tab));
+  while(box.rows.length<rows.length){const b=press('',null,()=>{visit(b.a);if(tight)box.open=false});b.append(el('b'),el('span'),el('i'));box.rows.push(b);body.append(b)}
+  box.rows.forEach((b,i)=>{const r=rows[i];b.hidden=!r;if(!r)return;const a=b.a=r.a,c=a.side+(r.d<=0?' gone':''),t=[a.name||(stars.length?W.nobody:worth(a)),`${CLAN[a.side].plain} ${stars.length?worth(a):W.times(a.v)}`,tab=='soon'?r.d<=0?W.out:W.soon(a.s>0,share(r.d)):W.earned(earned(a))];if(b.className!=c)b.className=c;t.forEach((x,k)=>{if(b.children[k].textContent!=x)b.children[k].textContent=x})})}
+const save=()=>{if(you.guest)return;try{localStorage.setItem('battle',JSON.stringify({who:you.who,side:you.side,lev:you.lev,out:(m?.of?you.open[m.of]?.on:you.out)?1:0,alarm:you.alarm?1:0,now:m?.of||now,look:look=='all'?'all':'me',tab:you.tab,open:{...you.was,...you.open},log:you.log.slice(-60)}))}catch{}};
 // what one battle came to, and the list of all of them
 const RUNG=[0,1,6,24,72,168,720].map(h=>h*3600),rung=s=>RUNG.reduce((n,r,i)=>s>=r?i:n,0);
 function note(k,w,q,to,dead){if(you.guest||w.done)return;w.done=1;you.log.push({k,who:w.who,side:w.side,L:STEPS[w.lev],p:w.p,q,t:w.t,to:Math.round(to),dead:dead?1:0})}
-function medal(){const box=$('medal'),w=you.open[now],on=you.out&&!m.of&&w&&!you.guest&&!downed();box.hidden=!on;if(!on)return;const s=Date.now()/1e3-w.t,i=rung(s),b=RUNG[i+1];if(w.rank!=null&&i>w.rank&&live){$('told').textContent=W.promoted(you.name,W.rank[i])}if(w.rank!=i){w.rank=i;save()}
+function place(){const box=$('place'),on=you.out&&!m.of&&!you.guest&&!downed()&&(you.safe||you.gap>0),d=Math.max(0,you.d);box.hidden=!on;if(!on)return;const k=you.side,roi=100*STEPS[you.lev]*you.s*(m.now/enter()-1);box.replaceChildren(...W.place(CLAN[k].plain,you.safe?100:Math.min(99,100*rank(d)/m[k].people),m[k].low?ahead(roi,k):null,t=>el('b',t)))}
+function medal(){place();const box=$('medal'),w=you.open[now],on=you.out&&!m.of&&w&&!you.guest&&!downed();box.hidden=!on;if(!on)return;const s=Date.now()/1e3-w.t,i=rung(s),b=RUNG[i+1];if(w.rank!=null&&i>w.rank&&live){$('told').textContent=W.promoted(you.name,W.rank[i])}if(w.rank!=i){w.rank=i;save()}
   const bar=el('div'),fill=el('i');fill.style.width=(b?100*(s-RUNG[i])/(b-RUNG[i]):100).toFixed(1)+'%';bar.append(fill);box.replaceChildren(el('b',W.rank[i]),bar,el('span',b?W.next(W.ago(b-s),W.rank[i+1]):W.past.held(W.ago(s))))}
 const result=a=>a.dead?-100:Math.max(-100,100*a.L*(a.side=='long'?1:-1)*(a.q/a.p-1)),signed=v=>(v<0?'-':'+')+(Math.abs(v)<10?Math.abs(v).toFixed(1):num(Math.abs(v)))+'%';
 function past(){const l=you.log,box=$('past'),best=Math.max(...l.map(result)),long=Math.max(...l.map(a=>a.to-a.t)),top=el('p');top.append(el('b',W.past.sum(l.length,l.filter(a=>a.dead).length)),el('span',[best>0?W.past.best(signed(best)):'',W.past.long(W.ago(long))].filter(Boolean).join('　')));
@@ -194,12 +207,12 @@ const V=new T.Vector3();function size(){const w=innerWidth,h=innerHeight,sheet=$
   cam.setViewOffset(w,h,-left/2,(low-up)/2,w,h);cam.updateProjectionMatrix();
   const [p,t]=VIEW.all,a=new T.Vector3(...t),d=new T.Vector3(...p).sub(a).normalize(),e=cam.clone(),ry=1-(up+low)/h,rx=1-left/w;e.clearViewOffset();for(let k=60;k<460;k+=4){e.position.copy(a).addScaledVector(d,k);e.lookAt(a);e.updateMatrixWorld();if([[ROADX-ROAD/2,0],[X0+WIDE/2+(slim?0:8),0],[ROADX+ROAD/2,CAMP*.8],[X0+WIDE/2,CAMP*.6]].every(([x,z])=>{V.set(x,0,z).project(e);return Math.abs(V.x)<rx&&Math.abs(V.y)<ry+.04})){VIEW.all[0]=e.position.toArray();break}}}
 let shelf=0,brim=0;
-const RANK=t=>t.e.className.startsWith('you')?-2:t.e.className.startsWith('die')?-1:t.e.className.startsWith('now')?0:t.e.className.startsWith('camp')?1:t.e.className.startsWith('boss')?2:t.e.className.startsWith('wall')?3:4;let roof=0,cellar=0;
+const RANK=t=>t.first?-3:t.e.className.startsWith('you')?-2:t.e.className.startsWith('die')?-1:t.e.className.startsWith('now')?0:t.e.className.startsWith('camp')?1:t.e.className.startsWith('boss')?2:t.e.className.startsWith('wall')?3:4;let roof=0,cellar=0;
 function pin(){const w=innerWidth,h=innerHeight,taken=[];if(tags.length&&!tags.sorted){tags.sort((a,b)=>RANK(a)-RANK(b));tags.sorted=true;for(const t of tags){t.w=t.e.offsetWidth;t.h=t.e.offsetHeight}}
   for(const t of tags){V.copy(t.p).project(cam);const c=RANK(t);let x=(V.x*.5+.5)*w-t.ax*t.w,y=(.5-V.y*.5)*h-t.ay*t.h,ok=V.z<1&&!(c==1&&look=='me')&&y>roof-60&&y+t.h<cellar+(c==1?0:26)&&x>-t.w-(c==1||c==4||c==0?260:0)&&x<w+(c==1||c==4||c==0?220:0);
     if(c==1&&look!='me'&&V.z<1&&y+t.h>=cellar&&y<cellar+260){y=cellar-t.h;ok=true}
     if(c==1&&look!='me'&&V.z<1&&y<=roof&&y>roof-240){y=roof;ok=true}
-    if(ok&&c<1&&c>-2.5&&y<brim)y=brim;if(ok&&(c!=3))x=Math.max(shelf+8,Math.min(w-t.w-8,x));if(ok)for(const b of taken)if(x<b[2]+4&&x+t.w>b[0]-4&&y<b[3]+1&&y+t.h>b[1]-1){ok=false;break}
+    if(t.inside&&x<shelf+4)ok=false;if(t.first){ok=V.z<1&&y>-h&&y<cellar;y=Math.max(brim+4,y)}if(ok&&c<1&&c>-2.5&&y<brim)y=brim;if(ok&&(c!=3))x=Math.max(shelf+8,Math.min(w-t.w-8,x));if(ok)for(const b of taken)if(x<b[2]+4&&x+t.w>b[0]-4&&y<b[3]+1&&y+t.h>b[1]-1){ok=false;break}
     t.e.style.visibility=ok?'visible':'hidden';if(ok){taken.push([x,y,x+t.w,y+t.h]);t.e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`}}}
 // the fight: your hero holds the front line; it runs forward when the price goes your way and is beaten back when it does not
 let last=0,shaded=0;const GAP=5.2,TROOP={};
@@ -247,7 +260,7 @@ async function speak(k){if(W==WORDS[k])return;W=WORDS[k];try{localStorage.setIte
 const dated=d=>{for(const k in d){d[k].at??=d[k].day[0][0];d[k].now=d[k].price}return d};
 
 // the battle report: what a player would send to friends after a big win or a fall. Everything in it is counted from the same data as the field
-const ahead=(roi,side)=>{const r=m[side].roi;if(!r)return 0;let i=-1;while(i<r.length-1&&r[i+1]<roi)i++;return i<0?0:i<50?50+i:99+(i-49)/10};
+const ahead=(roi,side)=>{const h=m[side].roi,l=m[side].low||[],r=[...l,...h||[]],n=l.length;let i=-1;while(i<r.length-1&&r[i+1]<roi)i++;return i<0?0:i<n?i:i-n<50?50+i-n:99+(i-n-49)/10};
 function facts(past){const C=W.card,L=past?.L??STEPS[you.lev],side=past?.side??you.side,long=side=='long',other=long?'short':'long',plain=k=>CLAN[k].plain,e=past?.p??enter(),liq=past?.liq??you.liq,end=!past&&m.of&&ended,mine=!past&&live&&!m.of&&you.open[now],idx=x=>Math.min(200,Math.max(0,Math.floor(x*1000+1e-6)));
   const p=past?m.now:m.of?end?end.q:m.price*(1-front):m.now*(1+push/100),dead=!!past||!!(end?end.at||end.gone:you.dead),roi=100*L*(long?1:-1)*(p/e-1),gap=long?1-liq/p:liq/p-1,fresh=!past&&!m.of&&!push&&Math.abs(p/e-1)<5e-4,signed=v=>(v<0?'-':'+')+(Math.abs(v)<10?Math.abs(v).toFixed(1):num(Math.abs(v)))+'%',near=end?end.near:mine&&!push?you.near[now]:null,st=[],add=(k,v,ok=true)=>ok&&st.length<3&&st.push([k,v]),pc=v=>(v*100).toFixed(v<.0995?1:0)+'%',safe=!past&&you.safe;
   const o={who:past?.who??you.who,name:past?W.hero[past.who][0]:you.name,side,coin:W.short[m.of||now],bet:C.bet(W.side[side],L),tag:m.of?C.film:push?C.push:'',title:W.title,site:/\/\/(127|localhost)/.test(HOME)?'':HOME.replace(/^https?:\/\/|\/$/g,''),foot:W.when(past?past.to:m.of?m.at:live?Date.now()/1e3:m.at)+'　'+C.foot,brush:W.brush,sans:W==WORDS.ja?'Noto Sans JP':'Noto Sans SC',L};
@@ -255,12 +268,12 @@ function facts(past){const C=W.card,L=past?.L??STEPS[you.lev],side=past?.side??y
     add(C.lasted,C.span(held),held>0);add(C.mates(plain(side)),num(end?end.mine:m[side].dead[k]),end?end.mine>0:!past&&m[side].dead[k]>0);add(C.back(long),'+'+(back*100).toFixed(1)+'%',!push&&back>.004);add(C.moved(long),(100*Math.abs(liq/e-1)).toFixed(1)+'%');add(C.lost,W.dollars(m[side].usd[k]),!past&&!end&&m[side].usd[k]>=.01);add(C.week,pct(chance('week',Math.abs(liq/e-1))),!m.of)}
   else if(fresh){Object.assign(o,{mood:'stand',verdict:C.vow,big:safe?W.times(1):pc(gap),sub:safe?C.safe:C.vowsub(long,num(liq),o.name)});const n=rank(Math.max(0,you.d));add(C.week,pct(chance('week',Math.max(0,gap))),!safe);add(C.first(plain(side)),num(n),!safe);add(C.facing(plain(other)),num(m[other].people));add(C.own(plain(side)),num(m[side].people),safe)}
   else{const win=roi>=30,saved=roi>=10&&near!=null&&near<=.01;Object.assign(o,{mood:win||saved?'win':'stand',verdict:saved?C.saved:roi>=300?C.great:roi>=100?C.big:win?C.won:roi<=-50?C.bleeding:Math.abs(roi)<10?C.even:roi>0?C.ahead:C.held,big:signed(roi),sub:[...(roi>=30?[C.turn(num(100+roi))]:[]),(m.of?C.end:push?C.if:C.prices)(num(e),num(p))].join('　')});const up=!m.of&&Math.abs(p/m.price-1)<.03?ahead(roi,side):0,foes=m.of?end?.theirs:push?m[other].dead[idx(Math.max(0,long?-front:front))]:0;
-    add(C.top(plain(side)),up.toFixed(up>=99&&up%1?1:0)+'%',up>=80&&!push);add(C.near,pc(Math.max(0,near??0)),near!=null&&near<=.05);add(C.foes(plain(other)),num(foes||0),foes>0);add(C.days,C.span(Date.now()/1e3-(mine?.t||0)),!!mine&&!mine.typed&&!push&&Date.now()/1e3-mine.t>600);add(C.gap,pc(Math.max(0,gap)),!safe);add(C.first(plain(side)),num(rank(Math.max(0,you.d))),!safe&&!m.of);add(C.week,pct(chance('week',Math.max(0,gap))),!safe&&!m.of)}
+    const tough=!m.of&&!safe?100*rank(Math.max(0,you.d))/m[side].people:0;add(C.top(plain(side)),up.toFixed(up>=99&&up%1?1:0)+'%',up>=60&&!push);add(C.near,pc(Math.max(0,near??0)),near!=null&&near<=.05);add(C.foes(plain(other)),num(foes||0),foes>0);add(C.days,C.span(Date.now()/1e3-(mine?.t||0)),!!mine&&!mine.typed&&!push&&Date.now()/1e3-mine.t>600);add(C.tough(plain(side)),Math.floor(tough)+'%',tough>=50);add(C.gap,pc(Math.max(0,gap)),!safe);add(C.first(plain(side)),num(rank(Math.max(0,you.d))),!safe&&!m.of&&tough<50);add(C.week,pct(chance('week',Math.max(0,gap))),!safe&&!m.of)}
   o.stats=st;o.line=C.line[o.who][{win:0,fall:1,stand:2}[o.mood]];return o}
 async function report(past){past=past?.L?past:null;if(show&&show<3){show=3;shove(0);front=aim;moving=false;lo=m.lo||0;hi=m.hi||0;stand();hero.position.z=zed(front)+you.s*GAP;fight(0)}const box=$('paper0'),o=facts(past),text=JSON.stringify(o)+W.card.dead;$('paper').classList.remove('hot');
   if(!$('fnum')){const l=el('link');l.id='fnum';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Anton&display=swap';const there=new Promise(r=>{l.onload=l.onerror=r});document.head.append(l);await Promise.race([there,new Promise(r=>setTimeout(r,2500))])}
   await Promise.race([Promise.all([document.fonts.load('40px Anton','0123456789'),document.fonts.load(`40px ${o.brush}`,text),...[900,700,500].map(w=>document.fonts.load(`${w} 40px "${o.sans}"`,text))]),new Promise(r=>setTimeout(r,3500))]).catch(()=>{});
-  if(o.site&&!past)try{const {encode}=await import('./qr.js?v=f459794e');o.qr=encode(m.of||push||film?HOME:link(),{ecc:'L',border:0}).data}catch{}
+  if(o.site&&!past)try{const {encode}=await import('./qr.js?v=ec35adb4');o.qr=encode(m.of||push||film?HOME:link(),{ecc:'L',border:0}).data}catch{}
   const paper=draw(o),blob=await new Promise(r=>paper.toBlob(r,'image/png')),img=$('shot'),file=new File([blob],`${W.title}-${o.name}.png`,{type:'image/png'});if(img.src)URL.revokeObjectURL(img.src);img.src=URL.createObjectURL(blob);img.alt=[o.line,o.name,o.coin,o.bet,o.verdict,o.big,o.sub].join(' ');$('hold').textContent=W.card.hold;
   const does=[];if(LIVE){const a=el('a',W.card.save);a.href=img.src;a.download=file.name;does.push(a);if(navigator.canShare?.({files:[file]}))does.push(press(W.card.share,null,()=>navigator.share({files:[file]}).catch(()=>{})))}does.push(press(W.card.close,null,()=>box.close()));$('does').replaceChildren(...does);if(!box.open)box.showModal();return paper}
 
@@ -294,7 +307,8 @@ async function begin(){if(!LIVE)return;const known={btc:'BTC',nq:'xyz:XYZ100'},g
 // who is under the pointer
 const ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),-1),at=new T.Vector3(),mouse=new T.Vector2();gl.domElement.addEventListener('pointermove',e=>{const tip=$('tip');if(!m||e.buttons){tip.style.opacity=0;return}mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(mouse,cam);if(!ray.ray.intersectPlane(floor,at)){tip.style.opacity=0;return}
   let best=1.6,u=null;for(const q of units){const d=Math.hypot(q.px-at.x,q.z-at.z)/Math.max(1,q.r*.8);if(d<best){best=d;u=q}}if(!u){tip.style.opacity=0;return}
-  const a=ARMS[u.t],n=(u.t<3?m.per:1)*(u.t?1:slim?4:2),price=m.price*(1-u.s*u.d),out=u.d>8?W.tip.never:W.tip.at(u.s>0,num(price)),c=CLAN[u.side].plain,k=u.win?W.tip.win:W.tip.lose;tip.textContent=u.t>2?W.tip.big(c,a.name,usd(u.u[3]),u.u[4],num(u.u[5]),out,k):W.tip.small(c,a.name,n,a.range,out,k);tip.style.opacity=1;const w=tip.offsetWidth;tip.style.transform=`translate(${Math.min(innerWidth-w-8,e.clientX+14)}px,${Math.max(8,e.clientY-tip.offsetHeight-12)}px)`});
+  const a=ARMS[u.t],n=(u.t<3?m.per:1)*(u.t?1:slim?4:2),price=m.price*(1-u.s*u.d),out=u.d>8?W.tip.never:W.tip.at(u.s>0,num(price)),c=CLAN[u.side].plain,k=u.win?W.tip.win:W.tip.lose;tip.textContent=u.t>2?story(big(u)):W.tip.small(c,a.name,n,a.range,out,k);tip.style.opacity=1;const w=tip.offsetWidth;tip.style.transform=`translate(${Math.min(innerWidth-w-8,e.clientX+14)}px,${Math.max(8,e.clientY-tip.offsetHeight-12)}px)`});
+addEventListener('pointerdown',e=>{if(tight)document.querySelectorAll('details[open]').forEach(d=>d.contains(e.target)||(d.open=false))});
 gl.domElement.addEventListener('pointerleave',()=>$('tip').style.opacity=0);hand.addEventListener('start',()=>{hand.fly=null});
 addEventListener('resize',size);
 Promise.all([fetch('./data.json').then(r=>r.json()),Promise.race([letters(),new Promise(r=>setTimeout(r,3500))]).catch(()=>{})]).then(([d])=>{D=dated(d);html();if(tight)$('same').after($('tongue'));faces();land();let keep=look;look='all';document.body.classList.toggle('out',!!you.out);look0=='all'&&you.out&&(keep=look0);page();size();cam.position.set(...VIEW.all[0]);hand.target.set(...VIEW.all[1]);hand.fly=null;$('wait').remove();let first=true;try{first=!localStorage.getItem('battle')}catch{}setTimeout(()=>{if(!film)watch(keep);if(first&&!still)setTimeout(()=>{if(!film&&!push)demo()},1700)},still?0:900);

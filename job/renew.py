@@ -76,6 +76,6 @@ if __name__=='__main__':
     g.write_text('\n'.join(' '.join(k) for k in sorted(skip)))
     with f.open('w') as q:
         for (u,m),r in book.items():q.write(json.dumps(dict(u=u,m=m,**r))+'\n')
-    rows=[dict(m=m,**r) for (u,m),r in book.items() if r['t']];ages=[(time.time()-r['t'])/3600 for r in rows if 's' in r];print(done,'asked',len(book),'known, oldest',round(max(ages or [0]),1),'hours')
+    rows=[dict(m=m,u=u,**r) for (u,m),r in book.items() if r['t']];ages=[(time.time()-r['t'])/3600 for r in rows if 's' in r];print(done,'asked',len(book),'known, oldest',round(max(ages or [0]),1),'hours')
     if sum('s' in r for r in rows)<3000:print('too few yet: the site keeps its old file');sys.exit()
-    out=now.build(rows,json.loads(OUT.read_text()));OUT.write_text(json.dumps(out,ensure_ascii=False,separators=(',',':')));print(OUT.stat().st_size,'bytes')
+    h=S/'names.json';names=json.loads(h.read_text()) if h.exists() else {};out=now.build(rows,json.loads(OUT.read_text()),names);h.write_text(json.dumps(names));OUT.write_text(json.dumps(out,ensure_ascii=False,separators=(',',':')));print(OUT.stat().st_size,'bytes')
